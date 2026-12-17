@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>File Decipher — オフラインファイル復号・改ざん検証ツール</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --border: #d8e0ea;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success-bg: #ecfdf5;
+      --success-border: #6ee7b7;
+      --success-text: #065f46;
+      --success-btn: #047857;
+      --success-btn-hover: #065f46;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --danger-text: #991b1b;
+      --warning-bg: #fffbeb;
+      --warning-border: #fcd34d;
+      --warning-text: #92400e;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .app-shell {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background-color: var(--text-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #10b981;
+      flex-shrink: 0;
+    }
+
+    /* Environment warning */
+    .env-banner {
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--danger-border);
+      background-color: var(--danger-bg);
+      color: var(--danger-text);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    /* Main Card */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 24px;
+    }
+
+    .page-header {
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .page-desc {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* Form sections */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .form-hint {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      position: relative;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      padding: 26px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .dropzone:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .dropzone:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-color: var(--accent);
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .dropzone.has-file {
+      border-style: solid;
+      border-color: var(--border);
+      background-color: var(--bg-subtle);
+      padding: 16px 18px;
+      text-align: left;
+    }
+
+    .dropzone.has-error {
+      border-style: solid;
+      border-color: var(--danger-border);
+      background-color: var(--danger-bg);
+    }
+
+    .dropzone.is-disabled {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .dropzone-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .dropzone-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dropzone-icon {
+      color: var(--text-muted);
+    }
+
+    .dropzone-main {
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--text-primary);
+    }
+
+    .dropzone-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .file-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .file-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .file-size {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .field-error {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--danger-text);
+    }
+
+    /* Password input */
+    .key-input-wrap {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 13px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+    }
+
+    .text-input:disabled {
+      background-color: var(--bg-hover);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .field-note {
+      margin: 6px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 10px 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      line-height: 1.3;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-success {
+      background-color: var(--success-btn);
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background-color: var(--success-btn-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+    }
+
+    .btn-danger-outline {
+      background-color: var(--bg-surface);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--danger-bg);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .action-row .btn-primary {
+      min-width: 180px;
+    }
+
+    /* Progress */
+    .progress-box {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .progress-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+    }
+
+    .progress-phase {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .progress-percent {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background-color: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    .progress-detail {
+      margin-top: 6px;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Alert / Result boxes */
+    .alert {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+    }
+
+    .alert-danger {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .alert-title {
+      font-weight: 700;
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alert-body {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .result-panel {
+      margin-top: 22px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background-color: var(--bg-surface);
+    }
+
+    .result-panel.is-success {
+      border-color: var(--success-border);
+    }
+
+    .result-panel.is-danger {
+      border-color: var(--danger-border);
+    }
+
+    .result-banner {
+      padding: 13px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .result-panel.is-success .result-banner {
+      background-color: var(--success-bg);
+      color: var(--success-text);
+      border-bottom: 1px solid var(--success-border);
+    }
+
+    .result-panel.is-danger .result-banner {
+      background-color: var(--danger-bg);
+      color: var(--danger-text);
+      border-bottom: 1px solid var(--danger-border);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .status-badge.badge-ok {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    .status-badge.badge-ng {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .result-body {
+      padding: 16px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px 16px;
+      margin: 0 0 16px;
+    }
+
+    .meta-item dt {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-item dd {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    /* Hash display */
+    .hash-section {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+
+    .hash-row {
+      margin-bottom: 12px;
+    }
+
+    .hash-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .hash-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .hash-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .hash-value {
+      display: block;
+      width: 100%;
+      padding: 8px 10px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      word-break: break-all;
+      user-select: all;
+    }
+
+    .hash-value.is-mismatch {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .hash-value.is-match {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .verify-verdict {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-top: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .verify-verdict.is-ok {
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .verify-verdict.is-ng {
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .download-bar {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .download-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .download-caption {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .download-filename {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .notice-box {
+      margin-top: 8px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--warning-border);
+      background-color: var(--warning-bg);
+      color: var(--warning-text);
+      font-size: 0.83rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .notice-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .app-footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 540px) {
+      .app-shell {
+        padding: 18px 12px 40px;
+      }
+
+      .card {
+        padding: 18px 14px;
+      }
+
+      .key-input-wrap {
+        flex-direction: column;
+      }
+
+      .action-row .btn {
+        width: 100%;
+      }
+
+      .download-bar .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">File Decipher</h1>
+          <p class="brand-subtitle">AES-256-GCM / PBKDF2-HMAC-SHA256 ファイル復号・改ざん検証専用ツール</p>
+        </div>
+      </div>
+      <div class="offline-badge" title="すべての処理はお使いのブラウザ内のみで完結し、外部通信は一切行いません">
+        <span class="offline-dot" aria-hidden="true"></span>
+        完全オフライン動作
+      </div>
+    </header>
+
+    <div id="env-warning" class="env-banner" role="alert" hidden></div>
+
+    <main>
+      <section id="panel-decrypt" class="card" aria-labelledby="decrypt-page-title">
+        <div class="page-header">
+          <h2 id="decrypt-page-title" class="page-title">復号・改ざん検証</h2>
+          <p class="page-desc">暗号化ファイル（FCIPHER1 形式）を復号し、暗号化時に記録されたSHA-256ハッシュ値との一致を検証します。改ざん検知時はダウンロードを拒否します。</p>
+        </div>
+
+        <form id="decrypt-form" novalidate>
+          <div class="form-group">
+            <div class="form-label">
+              <span>1. 暗号化ファイル (.enc)</span>
+              <span class="form-hint">FCIPHER1 形式（元ファイル上限 500 MiB）</span>
+            </div>
+
+            <div
+              id="decrypt-dropzone"
+              class="dropzone"
+              tabindex="0"
+              role="button"
+              aria-label="復号する暗号化ファイルを選択、またはドラッグ＆ドロップ"
+            >
+              <input id="decrypt-file-input" class="dropzone-input" type="file">
+
+              <div id="decrypt-dropzone-empty" class="dropzone-empty">
+                <svg class="dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span class="dropzone-main">クリックして暗号化ファイルを選択、またはここにドラッグ＆ドロップ</span>
+                <span class="dropzone-sub">File Cipher で暗号化されたファイル（.enc）を選択してください</span>
+              </div>
+
+              <div id="decrypt-file-summary" class="file-summary" hidden>
+                <div class="file-meta">
+                  <div id="decrypt-file-name" class="file-name"></div>
+                  <div id="decrypt-file-size" class="file-size"></div>
+                </div>
+                <div class="file-actions">
+                  <button type="button" id="decrypt-file-change" class="btn btn-secondary btn-sm">変更</button>
+                  <button type="button" id="decrypt-file-clear" class="btn btn-danger-outline btn-sm">クリア</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="decrypt-file-error" class="field-error" role="alert" hidden></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="decrypt-key">
+              <span>2. 復号キー（パスフレーズ）</span>
+            </label>
+            <div class="key-input-wrap">
+              <input
+                id="decrypt-key"
+                class="text-input"
+                type="password"
+                autocomplete="current-password"
+                spellcheck="false"
+                placeholder="暗号化時に設定されたパスフレーズを入力"
+              >
+              <button
+                type="button"
+                id="decrypt-key-toggle"
+                class="btn btn-secondary"
+                aria-pressed="false"
+                aria-controls="decrypt-key"
+              >表示</button>
+              <button
+                type="button"
+                id="decrypt-key-clear"
+                class="btn btn-danger-outline"
+              >消去</button>
+            </div>
+            <p class="field-note">※ 復号完了後および画面離脱時に入力欄は自動消去されます。</p>
+          </div>
+
+          <div class="action-row">
+            <button type="submit" id="decrypt-submit" class="btn btn-primary">復号して検証</button>
+            <button type="button" id="decrypt-cancel" class="btn btn-danger-outline" hidden>キャンセル</button>
+          </div>
+        </form>
+
+        <div id="decrypt-progress" class="progress-box" hidden aria-live="polite">
+          <div class="progress-header">
+            <span id="decrypt-progress-phase" class="progress-phase">準備中...</span>
+            <span id="decrypt-progress-percent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="decrypt-progress-bar">
+            <div id="decrypt-progress-fill" class="progress-fill"></div>
+          </div>
+          <div id="decrypt-progress-detail" class="progress-detail"></div>
+        </div>
+
+        <div id="decrypt-error" class="alert alert-danger" role="alert" hidden>
+          <p class="alert-title" id="decrypt-error-title">復号・検証に失敗しました</p>
+          <p class="alert-body" id="decrypt-error-message"></p>
+        </div>
+
+        <!-- Mandatory Verification Result Area -->
+        <div id="decrypt-result" class="result-panel" hidden aria-live="polite">
+          <div class="result-banner">
+            <span id="decrypt-res-banner-title">検証結果</span>
+            <span id="decrypt-res-badge" class="status-badge"></span>
+          </div>
+          <div class="result-body">
+            <div id="decrypt-iter-warning" class="notice-box" role="alert" hidden></div>
+            <div id="decrypt-filename-warning" class="notice-box" role="alert" hidden></div>
+            <dl id="decrypt-res-meta" class="meta-grid">
+              <div class="meta-item">
+                <dt>復元された元ファイル名</dt>
+                <dd id="decrypt-res-orig-name"></dd>
+              </div>
+              <div class="meta-item">
+                <dt>元ファイルサイズ</dt>
+                <dd id="decrypt-res-orig-size"></dd>
+              </div>
+              <div class="meta-item">
+                <dt>暗号化ファイルサイズ</dt>
+                <dd id="decrypt-res-enc-size"></dd>
+              </div>
+              <div class="meta-item">
+                <dt>処理時間</dt>
+                <dd id="decrypt-res-duration"></dd>
+              </div>
+            </dl>
+
+            <div class="hash-section">
+              <div class="hash-row">
+                <div class="hash-label-row">
+                  <span class="hash-label">暗号化時に記録された元データのSHA-256ハッシュ値</span>
+                </div>
+                <code id="decrypt-res-expected-sha256" class="hash-value"></code>
+              </div>
+
+              <div class="hash-row">
+                <div class="hash-label-row">
+                  <span class="hash-label">復号後データから再計算したSHA-256ハッシュ値</span>
+                </div>
+                <code id="decrypt-res-actual-sha256" class="hash-value"></code>
+              </div>
+
+              <div id="decrypt-res-verdict" class="verify-verdict">
+                <span>一致／不一致（改ざん有無）の判定結果</span>
+                <span id="decrypt-res-verdict-text"></span>
+              </div>
+            </div>
+
+            <div id="decrypt-download-bar" class="download-bar" hidden>
+              <div class="download-info">
+                <div class="download-caption">復元ファイル名（ダウンロード）</div>
+                <div id="decrypt-res-download-name" class="download-filename"></div>
+              </div>
+              <a id="decrypt-download" class="btn btn-success" href="#" download>元ファイル名でダウンロード</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      Web Crypto API (AES-256-GCM / PBKDF2-HMAC-SHA256) ・ CSP強制オフライン動作・データは端末外へ送信されません
+    </footer>
+  </div>
+
+  <script>
+(function (global) {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // Constants
+  // ---------------------------------------------------------------------------
+  var FORMAT_VERSION = 1;
+  var CIPHER_SUITE = 1;
+  var MAGIC_BYTES = new Uint8Array([0x46, 0x43, 0x49, 0x50, 0x48, 0x45, 0x52, 0x31]); // "FCIPHER1"
+  var HEADER_SIZE = 68;
+  var NONCE_SIZE = 12;
+  var GCM_TAG_SIZE = 16;
+  var DEFAULT_ITERATIONS = 600000;
+  var MIN_ITERATIONS = 100000;
+  var MAX_ITERATIONS = 1500000;
+  var MIN_CHUNK_SIZE = 65536;       // 64 KiB
+  var MAX_CHUNK_SIZE = 16777216;    // 16 MiB
+  var MAX_FILE_SIZE = 524288000;    // 500 MiB
+  var META_FIXED_SIZE = 46;
+  var MAX_FILENAME_BYTES = 65535;
+  var MIN_META_CIPHER_LEN = META_FIXED_SIZE + GCM_TAG_SIZE;                      // 62
+  var MAX_META_CIPHER_LEN = META_FIXED_SIZE + MAX_FILENAME_BYTES + GCM_TAG_SIZE; // 65597
+  var MAX_ENCRYPTED_FILE_SIZE =
+    MAX_FILE_SIZE +
+    HEADER_SIZE +
+    MAX_META_CIPHER_LEN +
+    Math.ceil(MAX_FILE_SIZE / MIN_CHUNK_SIZE) * GCM_TAG_SIZE; // 524481665
+
+  var BLOCK_TYPE_META = 0x01;
+  var BLOCK_TYPE_DATA = 0x02;
+
+  var ERROR_CODES = Object.freeze({
+    WRONG_KEY: 'WRONG_KEY',
+    TAMPERED_DATA: 'TAMPERED_DATA',
+    INVALID_FORMAT: 'INVALID_FORMAT',
+    FILE_TOO_LARGE: 'FILE_TOO_LARGE',
+    EMPTY_KEY: 'EMPTY_KEY',
+    INVALID_INPUT: 'INVALID_INPUT',
+    UNSUPPORTED_ENV: 'UNSUPPORTED_ENV',
+    ABORTED: 'ABORTED',
+    CRYPTO_ERROR: 'CRYPTO_ERROR'
+  });
+
+  // ---------------------------------------------------------------------------
+  // Error Class
+  // ---------------------------------------------------------------------------
+  class FileCipherError extends Error {
+    constructor(code, message, cause, details) {
+      super(message);
+      this.name = 'FileCipherError';
+      this.code = code;
+      if (cause !== undefined) {
+        this.cause = cause;
+      }
+      this.details = details || null;
+      if (Error.captureStackTrace) {
+        Error.captureStackTrace(this, FileCipherError);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pure-JS Incremental SHA-256 (FIPS 180-4)
+  // ---------------------------------------------------------------------------
+  var SHA256_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+
+  class IncrementalSha256 {
+    constructor() {
+      this._h0 = 0x6a09e667;
+      this._h1 = 0xbb67ae85;
+      this._h2 = 0x3c6ef372;
+      this._h3 = 0xa54ff53a;
+      this._h4 = 0x510e527f;
+      this._h5 = 0x9b05688c;
+      this._h6 = 0x1f83d9ab;
+      this._h7 = 0x5be0cd19;
+      this._buf = new Uint8Array(64);
+      this._bufLen = 0;
+      this._totalBytes = 0;
+      this._w = new Uint32Array(64);
+      this._finalized = false;
+    }
+
+    _compressBlock(block, offset) {
+      var w = this._w;
+      var i;
+
+      for (i = 0; i < 16; i++) {
+        var j = offset + (i << 2);
+        w[i] =
+          ((block[j] << 24) |
+            (block[j + 1] << 16) |
+            (block[j + 2] << 8) |
+            block[j + 3]) >>> 0;
+      }
+
+      for (i = 16; i < 64; i++) {
+        var s0w = w[i - 15];
+        var s0 = ((s0w >>> 7) | (s0w << 25)) ^ ((s0w >>> 18) | (s0w << 14)) ^ (s0w >>> 3);
+        var s1w = w[i - 2];
+        var s1 = ((s1w >>> 17) | (s1w << 15)) ^ ((s1w >>> 19) | (s1w << 13)) ^ (s1w >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+
+      var a = this._h0;
+      var b = this._h1;
+      var c = this._h2;
+      var d = this._h3;
+      var e = this._h4;
+      var f = this._h5;
+      var g = this._h6;
+      var h = this._h7;
+
+      for (i = 0; i < 64; i++) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var ch = (e & f) ^ (~e & g);
+        var temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) >>> 0;
+
+        h = g;
+        g = f;
+        f = e;
+        e = (d + temp1) >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = (temp1 + temp2) >>> 0;
+      }
+
+      this._h0 = (this._h0 + a) >>> 0;
+      this._h1 = (this._h1 + b) >>> 0;
+      this._h2 = (this._h2 + c) >>> 0;
+      this._h3 = (this._h3 + d) >>> 0;
+      this._h4 = (this._h4 + e) >>> 0;
+      this._h5 = (this._h5 + f) >>> 0;
+      this._h6 = (this._h6 + g) >>> 0;
+      this._h7 = (this._h7 + h) >>> 0;
+    }
+
+    update(data) {
+      if (this._finalized) {
+        throw new Error('IncrementalSha256: cannot call update() after digest()');
+      }
+
+      var bytes;
+      if (data instanceof Uint8Array) {
+        bytes = data;
+      } else if (data instanceof ArrayBuffer) {
+        bytes = new Uint8Array(data);
+      } else if (ArrayBuffer.isView(data)) {
+        bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      } else {
+        throw new TypeError('IncrementalSha256.update expects Uint8Array or ArrayBuffer');
+      }
+
+      var len = bytes.length;
+      if (len === 0) {
+        return this;
+      }
+
+      this._totalBytes += len;
+      var offset = 0;
+
+      if (this._bufLen > 0) {
+        var need = 64 - this._bufLen;
+        if (len < need) {
+          this._buf.set(bytes, this._bufLen);
+          this._bufLen += len;
+          return this;
+        }
+        this._buf.set(bytes.subarray(0, need), this._bufLen);
+        this._compressBlock(this._buf, 0);
+        this._bufLen = 0;
+        offset = need;
+      }
+
+      while (offset + 64 <= len) {
+        this._compressBlock(bytes, offset);
+        offset += 64;
+      }
+
+      if (offset < len) {
+        this._buf.set(bytes.subarray(offset), 0);
+        this._bufLen = len - offset;
+      }
+
+      return this;
+    }
+
+    digest() {
+      if (this._finalized) {
+        throw new Error('IncrementalSha256: digest() has already been called');
+      }
+      this._finalized = true;
+
+      var buf = this._buf;
+      buf[this._bufLen++] = 0x80;
+
+      if (this._bufLen > 56) {
+        buf.fill(0, this._bufLen, 64);
+        this._compressBlock(buf, 0);
+        this._bufLen = 0;
+      }
+
+      buf.fill(0, this._bufLen, 56);
+
+      var hi32 = Math.floor(this._totalBytes / 0x20000000);
+      var lo32 = (this._totalBytes << 3) >>> 0;
+
+      buf[56] = (hi32 >>> 24) & 0xff;
+      buf[57] = (hi32 >>> 16) & 0xff;
+      buf[58] = (hi32 >>> 8) & 0xff;
+      buf[59] = hi32 & 0xff;
+      buf[60] = (lo32 >>> 24) & 0xff;
+      buf[61] = (lo32 >>> 16) & 0xff;
+      buf[62] = (lo32 >>> 8) & 0xff;
+      buf[63] = lo32 & 0xff;
+
+      this._compressBlock(buf, 0);
+
+      var out = new Uint8Array(32);
+      var hs = [
+        this._h0, this._h1, this._h2, this._h3,
+        this._h4, this._h5, this._h6, this._h7
+      ];
+      for (var i = 0; i < 8; i++) {
+        var v = hs[i];
+        var pos = i << 2;
+        out[pos] = (v >>> 24) & 0xff;
+        out[pos + 1] = (v >>> 16) & 0xff;
+        out[pos + 2] = (v >>> 8) & 0xff;
+        out[pos + 3] = v & 0xff;
+      }
+      return out;
+    }
+
+    digestHex() {
+      return bytesToHex(this.digest());
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Utility & Validation Helpers
+  // ---------------------------------------------------------------------------
+  var HEX_TABLE = [];
+  for (var hi = 0; hi < 256; hi++) {
+    HEX_TABLE.push((hi < 16 ? '0' : '') + hi.toString(16));
+  }
+
+  function bytesToHex(bytes) {
+    var arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    var out = '';
+    for (var i = 0; i < arr.length; i++) {
+      out += HEX_TABLE[arr[i]];
+    }
+    return out;
+  }
+
+  function constantTimeEqual(a, b) {
+    if (a.length !== b.length) {
+      return false;
+    }
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= (a[i] ^ b[i]);
+    }
+    return diff === 0;
+  }
+
+  function nowMs() {
+    if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+      return performance.now();
+    }
+    return Date.now();
+  }
+
+  function getCrypto() {
+    return global && global.crypto ? global.crypto : null;
+  }
+
+  function checkEnvironment() {
+    var c = getCrypto();
+    if (
+      !c ||
+      !c.subtle ||
+      typeof c.subtle.importKey !== 'function' ||
+      typeof c.subtle.deriveKey !== 'function' ||
+      typeof c.subtle.decrypt !== 'function' ||
+      typeof Blob === 'undefined' ||
+      typeof TextEncoder === 'undefined' ||
+      typeof TextDecoder === 'undefined'
+    ) {
+      throw new FileCipherError(
+        ERROR_CODES.UNSUPPORTED_ENV,
+        'Web Crypto API (crypto.subtle) is not available in this environment.'
+      );
+    }
+  }
+
+  function validateKey(passphrase) {
+    if (typeof passphrase !== 'string' || passphrase.length === 0) {
+      throw new FileCipherError(
+        ERROR_CODES.EMPTY_KEY,
+        'Passphrase must be a non-empty string.'
+      );
+    }
+  }
+
+  function validateFileSize(file) {
+    if (
+      !file ||
+      typeof Blob === 'undefined' ||
+      !(file instanceof Blob) ||
+      typeof file.size !== 'number' ||
+      !Number.isFinite(file.size) ||
+      file.size < 0
+    ) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_INPUT,
+        'Input must be a valid File or Blob instance.'
+      );
+    }
+    if (file.size > MAX_ENCRYPTED_FILE_SIZE) {
+      throw new FileCipherError(
+        ERROR_CODES.FILE_TOO_LARGE,
+        'File size (' + file.size + ' bytes) exceeds the maximum allowed limit (' + MAX_ENCRYPTED_FILE_SIZE + ' bytes).'
+      );
+    }
+  }
+
+  function sanitizeFilename(filename) {
+    if (typeof filename !== 'string') {
+      return 'decrypted_file';
+    }
+    // Strip NUL, ASCII control chars, Unicode BiDi overrides (RLO/LRO/etc.), and zero-width spoofing chars
+    var s = filename.replace(/[\u0000-\u001f\u007f\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
+    // Strip path separators (/, \) and Windows-reserved characters (< > : " | ? *)
+    s = s.replace(/[/\\<>:"|?*]/g, '');
+    // Strip directory traversal sequences (..)
+    while (s.indexOf('..') !== -1) {
+      s = s.replace(/\.\./g, '');
+    }
+    // Trim whitespace, leading dots (prevents dotfiles), and trailing dots/spaces (Windows hazard)
+    s = s.trim().replace(/^\.+/, '').replace(/[\s.]+$/, '').trim();
+    if (s.length === 0) {
+      return 'decrypted_file';
+    }
+    // Neutralize Windows reserved device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9)
+    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(s)) {
+      s = '_' + s;
+    }
+    return s;
+  }
+
+  function checkAborted(signal) {
+    if (signal && signal.aborted) {
+      throw new FileCipherError(
+        ERROR_CODES.ABORTED,
+        'Operation was cancelled.',
+        signal.reason
+      );
+    }
+  }
+
+  function createProgressReporter(onProgress) {
+    var lastPercent = 0;
+    return function report(phase, percent, bytesProcessed, totalBytes, chunkIndex, totalChunks) {
+      if (typeof onProgress !== 'function') {
+        return;
+      }
+      var clamped = Math.max(0, Math.min(100, percent));
+      if (clamped < lastPercent) {
+        clamped = lastPercent;
+      } else {
+        lastPercent = clamped;
+      }
+      onProgress({
+        phase: phase,
+        percent: clamped,
+        bytesProcessed: bytesProcessed,
+        totalBytes: totalBytes,
+        chunkIndex: chunkIndex,
+        totalChunks: totalChunks
+      });
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cryptographic Primitives (IV, AAD, PBKDF2, Header)
+  // ---------------------------------------------------------------------------
+  function deriveBlockIV(baseNonce, blockType, blockIndex) {
+    var iv = new Uint8Array(NONCE_SIZE);
+    iv.set(baseNonce);
+    iv[7] ^= blockType & 0xff;
+    iv[8] ^= (blockIndex >>> 24) & 0xff;
+    iv[9] ^= (blockIndex >>> 16) & 0xff;
+    iv[10] ^= (blockIndex >>> 8) & 0xff;
+    iv[11] ^= blockIndex & 0xff;
+    return iv;
+  }
+
+  function buildBlockAAD(headerBytes, blockType, blockIndex, isFinal) {
+    var aad = new Uint8Array(74);
+    aad.set(headerBytes, 0);
+    aad[68] = blockType & 0xff;
+    aad[69] = (blockIndex >>> 24) & 0xff;
+    aad[70] = (blockIndex >>> 16) & 0xff;
+    aad[71] = (blockIndex >>> 8) & 0xff;
+    aad[72] = blockIndex & 0xff;
+    aad[73] = isFinal ? 0x01 : 0x00;
+    return aad;
+  }
+
+  async function deriveAesKey(passphrase, salt, iterations, usage) {
+    var subtle = getCrypto().subtle;
+    var passphraseBytes = new TextEncoder().encode(passphrase);
+    var baseKey;
+    try {
+      baseKey = await subtle.importKey(
+        'raw',
+        passphraseBytes,
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+    } catch (err) {
+      throw new FileCipherError(
+        ERROR_CODES.CRYPTO_ERROR,
+        'Failed to import passphrase key material.',
+        err
+      );
+    } finally {
+      passphraseBytes.fill(0);
+    }
+
+    try {
+      return await subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: salt,
+          iterations: iterations,
+          hash: 'SHA-256'
+        },
+        baseKey,
+        {
+          name: 'AES-GCM',
+          length: 256
+        },
+        false,
+        [usage]
+      );
+    } catch (err) {
+      throw new FileCipherError(
+        ERROR_CODES.CRYPTO_ERROR,
+        'Failed to derive AES-256-GCM key via PBKDF2.',
+        err
+      );
+    }
+  }
+
+  function parseAndValidateHeader(headerBytes, fileSize) {
+    if (headerBytes.byteLength !== HEADER_SIZE) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Invalid encrypted file: header is incomplete.'
+      );
+    }
+
+    for (var i = 0; i < MAGIC_BYTES.length; i++) {
+      if (headerBytes[i] !== MAGIC_BYTES[i]) {
+        throw new FileCipherError(
+          ERROR_CODES.INVALID_FORMAT,
+          'Invalid encrypted file: unrecognized magic header.'
+        );
+      }
+    }
+
+    var view = new DataView(headerBytes.buffer, headerBytes.byteOffset, headerBytes.byteLength);
+    var version = headerBytes[8];
+    var cipherSuite = headerBytes[9];
+    var flags = view.getUint16(10, false);
+    var iterations = view.getUint32(12, false);
+    var chunkSize = view.getUint32(16, false);
+    var salt = headerBytes.slice(20, 52);
+    var baseNonce = headerBytes.slice(52, 64);
+    var metaCipherLen = view.getUint32(64, false);
+
+    if (version !== FORMAT_VERSION) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Unsupported container format version: ' + version + '.'
+      );
+    }
+    if (cipherSuite !== CIPHER_SUITE) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Unsupported cipher suite: ' + cipherSuite + '.'
+      );
+    }
+    if (flags !== 0) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Unsupported header flags: ' + flags + '.'
+      );
+    }
+    if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Header PBKDF2 iteration count is out of allowed range.'
+      );
+    }
+    if (chunkSize < MIN_CHUNK_SIZE || chunkSize > MAX_CHUNK_SIZE) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Header chunk size is out of allowed range.'
+      );
+    }
+    if (metaCipherLen < MIN_META_CIPHER_LEN || metaCipherLen > MAX_META_CIPHER_LEN) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Header metadata length is out of allowed range.'
+      );
+    }
+    if (fileSize < HEADER_SIZE + metaCipherLen) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Invalid encrypted file: file is shorter than header and metadata.'
+      );
+    }
+
+    return {
+      version: version,
+      cipherSuite: cipherSuite,
+      flags: flags,
+      iterations: iterations,
+      chunkSize: chunkSize,
+      salt: salt,
+      baseNonce: baseNonce,
+      metaCipherLen: metaCipherLen
+    };
+  }
+
+  function isGcmAuthError(err) {
+    return !!(err && err.name === 'OperationError');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Core Decrypt Operation (Strict Validation Order)
+  // ---------------------------------------------------------------------------
+  async function decryptFile(file, passphrase, options) {
+    var startTime = nowMs();
+    var opts = options || {};
+    var signal = opts.signal;
+    var report = createProgressReporter(opts.onProgress);
+
+    checkAborted(signal);
+    report('validating', 0, 0, 0, 0, 0);
+
+    // 1. Environment check
+    checkEnvironment();
+
+    // 2. Passphrase validation
+    validateKey(passphrase);
+
+    // 3. File size pre-check
+    validateFileSize(file, 'decrypt');
+
+    // 4. Read & validate 68-byte Header + minimum length for metadata
+    if (file.size < HEADER_SIZE) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Invalid encrypted file: file is smaller than the 68-byte header.'
+      );
+    }
+
+    var headerBuf = await file.slice(0, HEADER_SIZE).arrayBuffer();
+    var headerBytes = new Uint8Array(headerBuf);
+    var header = parseAndValidateHeader(headerBytes, file.size);
+
+    if (header.iterations > DEFAULT_ITERATIONS && typeof opts.onHighIterations === 'function') {
+      var approved = await opts.onHighIterations(header.iterations);
+      if (!approved) {
+        throw new FileCipherError(
+          ERROR_CODES.ABORTED,
+          'Decryption aborted by user due to high PBKDF2 iteration count.'
+        );
+      }
+    }
+
+    // 5. Derive AES-256-GCM key via PBKDF2-HMAC-SHA256
+    checkAborted(signal);
+    report('deriving_key', 0, 0, 0, 0, 0);
+
+    var aesKey = await deriveAesKey(passphrase, header.salt, header.iterations, 'decrypt');
+
+    checkAborted(signal);
+    report('deriving_key', 5, 0, 0, 0, 0);
+
+    // 6. Read & AES-GCM decrypt Metadata Block
+    var metaCipherBuf = await file
+      .slice(HEADER_SIZE, HEADER_SIZE + header.metaCipherLen)
+      .arrayBuffer();
+    var metaCipherBytes = new Uint8Array(metaCipherBuf);
+    if (metaCipherBytes.byteLength !== header.metaCipherLen) {
+      throw new FileCipherError(
+        ERROR_CODES.INVALID_FORMAT,
+        'Invalid encrypted file: unable to read full metadata block.'
+      );
+    }
+
+    var c = getCrypto();
+    var metaIv = deriveBlockIV(header.baseNonce, BLOCK_TYPE_META, 0);
+    var metaAad = buildBlockAAD(headerBytes, BLOCK_TYPE_META, 0, true);
+    var metaPlainBuf;
+    try {
+      metaPlainBuf = await c.subtle.decrypt(
+        {
+          name: 'AES-GCM',
+          iv: metaIv,
+          additionalData: metaAad,
+          tagLength: 128
+        },
+        aesKey,
+        metaCipherBytes
+      );
+    } catch (err) {
+      if (isGcmAuthError(err)) {
+        throw new FileCipherError(
+          ERROR_CODES.WRONG_KEY,
+          'Authentication failed: wrong key (or corrupted file header/metadata).',
+          err
+        );
+      }
+      throw new FileCipherError(
+        ERROR_CODES.CRYPTO_ERROR,
+        'Unexpected error decrypting metadata block.',
+        err
+      );
+    }
+
+    // 7. Parse & validate Metadata fields + exact container total size
+    var metaPlain = new Uint8Array(metaPlainBuf);
+    if (metaPlain.byteLength < META_FIXED_SIZE) {
+      throw new FileCipherError(
+        ERROR_CODES.TAMPERED_DATA,
+        'Corrupted metadata: decrypted metadata block is shorter than 46 bytes.'
+      );
+    }
+
+    var metaView = new DataView(metaPlain.buffer, metaPlain.byteOffset, metaPlain.byteLength);
+    var hi32 = metaView.getUint32(0, false);
+    var lo32 = metaView.getUint32(4, false);
+    var origSize = hi32 * 0x100000000 + lo32;
+
+    if (!Number.isSafeInteger(origSize) || origSize > MAX_FILE_SIZE) {
+      throw new FileCipherError(
+        ERROR_CODES.FILE_TOO_LARGE,
+        'Decrypted metadata declares an original file size exceeding the 500 MiB limit.'
+      );
+    }
+
+    var chunkCount = metaView.getUint32(8, false);
+    var expectedSha256 = metaPlain.slice(12, 44);
+    var filenameLen = metaView.getUint16(44, false);
+
+    if (META_FIXED_SIZE + filenameLen !== metaPlain.byteLength) {
+      throw new FileCipherError(
+        ERROR_CODES.TAMPERED_DATA,
+        'Corrupted metadata: filename length does not match metadata block size.'
+      );
+    }
+
+    var expectedChunkCount = origSize === 0 ? 0 : Math.ceil(origSize / header.chunkSize);
+    if (chunkCount !== expectedChunkCount) {
+      throw new FileCipherError(
+        ERROR_CODES.TAMPERED_DATA,
+        'Corrupted metadata: chunk count does not match original file size and chunk size.'
+      );
+    }
+
+    var expectedTotalSize =
+      HEADER_SIZE + header.metaCipherLen + origSize + chunkCount * GCM_TAG_SIZE;
+    if (file.size !== expectedTotalSize) {
+      throw new FileCipherError(
+        ERROR_CODES.TAMPERED_DATA,
+        'Tampered or truncated file: actual file size (' +
+          file.size +
+          ' bytes) does not match expected container size (' +
+          expectedTotalSize +
+          ' bytes).'
+      );
+    }
+
+    var originalFilename;
+    try {
+      originalFilename = new TextDecoder('utf-8', { fatal: true }).decode(
+        metaPlain.subarray(META_FIXED_SIZE, META_FIXED_SIZE + filenameLen)
+      );
+    } catch (err) {
+      throw new FileCipherError(
+        ERROR_CODES.TAMPERED_DATA,
+        'Corrupted metadata: filename is not valid UTF-8.',
+        err
+      );
+    }
+
+    // 8. Sequentially read, AES-GCM decrypt, and SHA-256 hash all data chunks
+    var outputParts = [];
+    var sha256 = new IncrementalSha256();
+    var dataStart = HEADER_SIZE + header.metaCipherLen;
+    var chunkStride = header.chunkSize + GCM_TAG_SIZE;
+    var bytesProcessed = 0;
+
+    if (chunkCount === 0) {
+      report('processing', 95, 0, 0, 0, 0);
+    } else {
+      for (var i = 0; i < chunkCount; i++) {
+        checkAborted(signal);
+
+        var plainLen =
+          i < chunkCount - 1
+            ? header.chunkSize
+            : origSize - (chunkCount - 1) * header.chunkSize;
+        var cipherLen = plainLen + GCM_TAG_SIZE;
+        var offset = dataStart + i * chunkStride;
+
+        var sliceBuf = await file.slice(offset, offset + cipherLen).arrayBuffer();
+        var cipherBytes = new Uint8Array(sliceBuf);
+        if (cipherBytes.byteLength !== cipherLen) {
+          throw new FileCipherError(
+            ERROR_CODES.TAMPERED_DATA,
+            'Truncated data chunk at index ' + i + '.'
+          );
+        }
+
+        var iv = deriveBlockIV(header.baseNonce, BLOCK_TYPE_DATA, i);
+        var aad = buildBlockAAD(headerBytes, BLOCK_TYPE_DATA, i, i === chunkCount - 1);
+
+        var plainBuf;
+        try {
+          plainBuf = await c.subtle.decrypt(
+            {
+              name: 'AES-GCM',
+              iv: iv,
+              additionalData: aad,
+              tagLength: 128
+            },
+            aesKey,
+            cipherBytes
+          );
+        } catch (err) {
+          if (isGcmAuthError(err)) {
+            throw new FileCipherError(
+              ERROR_CODES.TAMPERED_DATA,
+              'Data integrity verification failed at chunk ' + i + ': file was tampered with or corrupted.',
+              err
+            );
+          }
+          throw new FileCipherError(
+            ERROR_CODES.CRYPTO_ERROR,
+            'Unexpected error decrypting chunk ' + i + '.',
+            err
+          );
+        }
+
+        var plainBytes = new Uint8Array(plainBuf);
+        if (plainBytes.byteLength !== plainLen) {
+          throw new FileCipherError(
+            ERROR_CODES.TAMPERED_DATA,
+            'Decrypted chunk length mismatch at index ' + i + '.'
+          );
+        }
+
+        sha256.update(plainBytes);
+        outputParts.push(plainBytes);
+        bytesProcessed += plainLen;
+
+        var pct = 5 + (bytesProcessed / origSize) * 90;
+        report('processing', pct, bytesProcessed, origSize, i + 1, chunkCount);
+      }
+    }
+
+    // 9. Constant-time SHA-256 verification
+    checkAborted(signal);
+    report('verifying', 95, origSize, origSize, chunkCount, chunkCount);
+
+    var actualSha256 = sha256.digest();
+    var expectedSha256Hex = bytesToHex(expectedSha256);
+    var actualSha256Hex = bytesToHex(actualSha256);
+
+    if (!constantTimeEqual(actualSha256, expectedSha256)) {
+      throw new FileCipherError(
+        ERROR_CODES.TAMPERED_DATA,
+        'SHA-256 verification failed: decrypted data does not match the original digest.',
+        undefined,
+        {
+          expectedSha256Hex: expectedSha256Hex,
+          actualSha256Hex: actualSha256Hex,
+          hashMatch: false
+        }
+      );
+    }
+
+    report('verifying', 99, origSize, origSize, chunkCount, chunkCount);
+
+    var blob = new Blob(outputParts, { type: 'application/octet-stream' });
+    outputParts.length = 0;
+
+    var durationMs = Math.max(0, nowMs() - startTime);
+    report('complete', 100, origSize, origSize, chunkCount, chunkCount);
+
+    var safeFilename = sanitizeFilename(originalFilename);
+
+    return {
+      blob: blob,
+      originalFilename: originalFilename,
+      safeFilename: safeFilename,
+      filenameSanitized: originalFilename !== safeFilename,
+      iterations: header.iterations,
+      weakIterations: header.iterations < DEFAULT_ITERATIONS,
+      originalSize: origSize,
+      encryptedSize: file.size,
+      sha256Hex: actualSha256Hex,
+      expectedSha256Hex: expectedSha256Hex,
+      actualSha256Hex: actualSha256Hex,
+      hashMatch: true,
+      verified: true,
+      chunkCount: chunkCount,
+      durationMs: durationMs
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public API Export
+  // ---------------------------------------------------------------------------
+  var FileDecipherCore = Object.freeze({
+    FORMAT_VERSION: FORMAT_VERSION,
+    MAGIC_BYTES: MAGIC_BYTES,
+    HEADER_SIZE: HEADER_SIZE,
+    NONCE_SIZE: NONCE_SIZE,
+    GCM_TAG_SIZE: GCM_TAG_SIZE,
+    DEFAULT_ITERATIONS: DEFAULT_ITERATIONS,
+    MIN_ITERATIONS: MIN_ITERATIONS,
+    MAX_ITERATIONS: MAX_ITERATIONS,
+    MIN_CHUNK_SIZE: MIN_CHUNK_SIZE,
+    MAX_CHUNK_SIZE: MAX_CHUNK_SIZE,
+    MAX_FILE_SIZE: MAX_FILE_SIZE,
+    MAX_ENCRYPTED_FILE_SIZE: MAX_ENCRYPTED_FILE_SIZE,
+    ERROR_CODES: ERROR_CODES,
+
+    FileCipherError: FileCipherError,
+    IncrementalSha256: IncrementalSha256,
+
+    checkEnvironment: checkEnvironment,
+    validateFileSize: validateFileSize,
+    validateKey: validateKey,
+    sanitizeFilename: sanitizeFilename,
+    bytesToHex: bytesToHex,
+
+    decryptFile: decryptFile
+  });
+
+  global.FileDecipherCore = FileDecipherCore;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = FileDecipherCore;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this));
+  </script>
+  <script>
+    (function () {
+      'use strict';
+
+      var FALLBACK_MAX_ENCRYPTED_SIZE = 524481665; // 500 MiB + max container overhead
+
+      function getCore() {
+        return typeof window !== 'undefined' && window.FileDecipherCore ? window.FileDecipherCore : null;
+      }
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      // ---- Formatting helpers ----
+      function formatBytes(bytes) {
+        if (typeof bytes !== 'number' || !isFinite(bytes) || bytes < 0) {
+          return '0 B';
+        }
+        if (bytes === 0) {
+          return '0 B';
+        }
+        var units = ['B', 'KiB', 'MiB', 'GiB'];
+        var exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+        var value = bytes / Math.pow(1024, exp);
+        if (exp === 0) {
+          return bytes.toLocaleString('ja-JP') + ' B';
+        }
+        return value.toFixed(2) + ' ' + units[exp] + ' (' + bytes.toLocaleString('ja-JP') + ' B)';
+      }
+
+      function formatDuration(ms) {
+        if (typeof ms !== 'number' || !isFinite(ms) || ms < 0) {
+          return '-';
+        }
+        if (ms < 1000) {
+          return Math.round(ms) + ' ms';
+        }
+        return (ms / 1000).toFixed(2) + ' 秒';
+      }
+
+      function getPhaseLabel(phase) {
+        switch (phase) {
+          case 'validating': return 'ヘッダ・ファイル形式を検証中...';
+          case 'deriving_key': return '鍵導出中 (PBKDF2-HMAC-SHA256)...';
+          case 'processing': return '復号・SHA-256再計算中...';
+          case 'verifying': return 'SHA-256整合性を検証中...';
+          case 'complete': return '完了';
+          default: return '処理中...';
+        }
+      }
+
+      function mapErrorMessage(err) {
+        var code = err && err.code ? err.code : '';
+        switch (code) {
+          case 'EMPTY_KEY':
+            return {
+              title: '鍵（パスフレーズ）が未入力です',
+              message: '復号に使用する鍵（パスフレーズ）を入力してください。'
+            };
+          case 'FILE_TOO_LARGE':
+            return {
+              title: 'ファイルサイズが上限を超えています',
+              message: '最大ファイルサイズは 500 MiB（524,288,000 バイト）です。より小さいファイルを選択してください。'
+            };
+          case 'INVALID_FORMAT':
+            return {
+              title: '不正なファイル形式です',
+              message: '選択されたファイルは有効な暗号化ファイル（FCIPHER1 形式）ではないか、ヘッダが破損しています。'
+            };
+          case 'WRONG_KEY':
+            return {
+              title: '鍵の誤り、またはヘッダ／メタデータの破損',
+              message: '入力された鍵（パスフレーズ）が誤っているか、ファイルのヘッダまたはメタデータが破損・改ざんされているため復号できませんでした。ダウンロードは拒否されました。'
+            };
+          case 'TAMPERED_DATA':
+            return {
+              title: '改ざんまたはデータ破損を検知しました',
+              message: '暗号化データの認証タグ検証またはSHA-256整合性検証に失敗しました。ファイルが改ざん・破損している可能性があるため、復号データのダウンロードを拒否しました。'
+            };
+          case 'INVALID_INPUT':
+            return {
+              title: '入力内容に誤りがあります',
+              message: '有効な暗号化ファイルを選択してください。'
+            };
+          case 'UNSUPPORTED_ENV':
+            return {
+              title: 'ブラウザ環境が非対応です',
+              message: 'このブラウザまたは表示コンテキストでは Web Crypto API（crypto.subtle）を利用できません。最新の Chrome / Edge / Firefox / Safari でローカルファイル（file://）または HTTPS / localhost から開いてください。'
+            };
+          case 'ABORTED':
+            return {
+              title: '処理をキャンセルしました',
+              message: 'ユーザー操作により処理を中断しました。'
+            };
+          default:
+            return {
+              title: '復号・検証中にエラーが発生しました',
+              message: (err && err.message) ? err.message : '予期しないエラーが発生しました。'
+            };
+        }
+      }
+
+      // ---- Application state ----
+      var state = {
+        running: false,
+        file: null,
+        fileValid: false,
+        objectUrl: null,
+        abortController: null
+      };
+
+      // ---- Memory hygiene: Object URL management ----
+      function revokeObjectUrl() {
+        if (state.objectUrl) {
+          URL.revokeObjectURL(state.objectUrl);
+          state.objectUrl = null;
+        }
+        var link = $('decrypt-download');
+        if (link) {
+          link.removeAttribute('href');
+          link.href = '#';
+        }
+      }
+
+      function setObjectUrl(blob, filename) {
+        revokeObjectUrl();
+        var url = URL.createObjectURL(blob);
+        state.objectUrl = url;
+        var link = $('decrypt-download');
+        if (link) {
+          link.href = url;
+          link.setAttribute('download', filename || 'decrypted_file');
+        }
+      }
+
+      // ---- Environment pre-check ----
+      function checkBrowserEnvironment() {
+        var banner = $('env-warning');
+        var core = getCore();
+        try {
+          if (core && typeof core.checkEnvironment === 'function') {
+            core.checkEnvironment();
+          } else if (typeof crypto === 'undefined' || !crypto.subtle) {
+            throw new Error('Web Crypto API unavailable');
+          }
+          banner.hidden = true;
+          banner.textContent = '';
+          return true;
+        } catch (_e) {
+          banner.textContent = '警告: このブラウザ環境では Web Crypto API（crypto.subtle）が利用できないため、復号を実行できません。最新のブラウザで file:// または localhost / HTTPS から開いてください。';
+          banner.hidden = false;
+          return false;
+        }
+      }
+
+      // ---- File size validation helper ----
+      function validateSelectedFileSize(file) {
+        var core = getCore();
+        if (core && typeof core.validateFileSize === 'function') {
+          core.validateFileSize(file);
+          return;
+        }
+        if (!file || typeof file.size !== 'number') {
+          var invalidErr = new Error('Invalid file');
+          invalidErr.code = 'INVALID_INPUT';
+          throw invalidErr;
+        }
+        if (file.size > FALLBACK_MAX_ENCRYPTED_SIZE) {
+          var sizeErr = new Error('File too large');
+          sizeErr.code = 'FILE_TOO_LARGE';
+          throw sizeErr;
+        }
+      }
+
+      // ---- Password Show/Hide & Clear ----
+      function resetKeyVisibility() {
+        var input = $('decrypt-key');
+        var btn = $('decrypt-key-toggle');
+        if (input) input.type = 'password';
+        if (btn) {
+          btn.textContent = '表示';
+          btn.setAttribute('aria-pressed', 'false');
+        }
+      }
+
+      function clearKeyInput() {
+        $('decrypt-key').value = '';
+        resetKeyVisibility();
+      }
+
+      $('decrypt-key-toggle').addEventListener('click', function () {
+        var input = $('decrypt-key');
+        var btn = $('decrypt-key-toggle');
+        var showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        btn.textContent = showing ? '表示' : '非表示';
+        btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      });
+
+      $('decrypt-key-clear').addEventListener('click', function () {
+        if (state.running) return;
+        clearKeyInput();
+      });
+
+      // ---- Progress UI helpers ----
+      function resetProgress() {
+        $('decrypt-progress').hidden = true;
+        $('decrypt-progress-phase').textContent = '準備中...';
+        $('decrypt-progress-percent').textContent = '0%';
+        $('decrypt-progress-fill').style.width = '0%';
+        $('decrypt-progress-bar').setAttribute('aria-valuenow', '0');
+        $('decrypt-progress-detail').textContent = '';
+      }
+
+      function updateProgress(progress) {
+        var box = $('decrypt-progress');
+        box.hidden = false;
+        var pct = Math.max(0, Math.min(100, Math.round(progress && typeof progress.percent === 'number' ? progress.percent : 0)));
+        $('decrypt-progress-phase').textContent = getPhaseLabel(progress && progress.phase);
+        $('decrypt-progress-percent').textContent = pct + '%';
+        $('decrypt-progress-fill').style.width = pct + '%';
+        $('decrypt-progress-bar').setAttribute('aria-valuenow', String(pct));
+
+        var detail = '';
+        if (progress && progress.totalChunks > 0 && progress.phase === 'processing') {
+          detail = formatBytes(progress.bytesProcessed) + ' / ' + formatBytes(progress.totalBytes) +
+            ' (チャンク ' + progress.chunkIndex + ' / ' + progress.totalChunks + ')';
+        } else if (progress && progress.phase === 'complete') {
+          detail = formatBytes(progress.totalBytes) + ' 処理完了';
+        }
+        $('decrypt-progress-detail').textContent = detail;
+      }
+
+      // ---- Error & Result visibility helpers ----
+      function clearFeedback() {
+        $('decrypt-error').hidden = true;
+        $('decrypt-result').hidden = true;
+        revokeObjectUrl();
+      }
+
+      function showError(title, message) {
+        $('decrypt-error-title').textContent = title;
+        $('decrypt-error-message').textContent = message;
+        $('decrypt-error').hidden = false;
+      }
+
+      function setRunningState(isRunning) {
+        state.running = isRunning;
+        $('decrypt-dropzone').classList.toggle('is-disabled', isRunning);
+        $('decrypt-file-input').disabled = isRunning;
+        $('decrypt-key').disabled = isRunning;
+        $('decrypt-key-clear').disabled = isRunning;
+        $('decrypt-submit').disabled = isRunning;
+        $('decrypt-file-change').disabled = isRunning;
+        $('decrypt-file-clear').disabled = isRunning;
+        $('decrypt-cancel').hidden = !isRunning;
+      }
+
+      // ---- File selection & Drag-and-Drop ----
+      function handleFileSelection(file) {
+        clearFeedback();
+        resetProgress();
+
+        var dropzone = $('decrypt-dropzone');
+        var emptyEl = $('decrypt-dropzone-empty');
+        var summaryEl = $('decrypt-file-summary');
+        var nameEl = $('decrypt-file-name');
+        var sizeEl = $('decrypt-file-size');
+        var errorEl = $('decrypt-file-error');
+
+        if (!file) {
+          state.file = null;
+          state.fileValid = false;
+          dropzone.classList.remove('has-file', 'has-error');
+          emptyEl.hidden = false;
+          summaryEl.hidden = true;
+          errorEl.hidden = true;
+          errorEl.textContent = '';
+          $('decrypt-file-input').value = '';
+          return;
+        }
+
+        state.file = file;
+        nameEl.textContent = file.name || '(名称なし)';
+        sizeEl.textContent = formatBytes(file.size);
+        emptyEl.hidden = true;
+        summaryEl.hidden = false;
+        dropzone.classList.add('has-file');
+
+        try {
+          validateSelectedFileSize(file);
+          state.fileValid = true;
+          dropzone.classList.remove('has-error');
+          errorEl.hidden = true;
+          errorEl.textContent = '';
+        } catch (err) {
+          state.fileValid = false;
+          dropzone.classList.add('has-error');
+          var mapped = mapErrorMessage(err);
+          errorEl.textContent = mapped.title + '：' + mapped.message;
+          errorEl.hidden = false;
+        }
+      }
+
+      function setupDropzone() {
+        var dropzone = $('decrypt-dropzone');
+        var fileInput = $('decrypt-file-input');
+        var changeBtn = $('decrypt-file-change');
+        var clearBtn = $('decrypt-file-clear');
+
+        function openPicker() {
+          if (state.running) return;
+          fileInput.click();
+        }
+
+        dropzone.addEventListener('click', function (e) {
+          if (e.target === changeBtn || e.target === clearBtn || e.target === fileInput) {
+            return;
+          }
+          openPicker();
+        });
+
+        dropzone.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (e.target === dropzone) {
+              e.preventDefault();
+              openPicker();
+            }
+          }
+        });
+
+        changeBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          openPicker();
+        });
+
+        clearBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (state.running) return;
+          handleFileSelection(null);
+        });
+
+        fileInput.addEventListener('change', function () {
+          var selected = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+          if (selected) {
+            handleFileSelection(selected);
+          }
+        });
+
+        dropzone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          if (state.running) return;
+          dropzone.classList.add('is-dragover');
+        });
+
+        dropzone.addEventListener('dragleave', function (e) {
+          if (!dropzone.contains(e.relatedTarget)) {
+            dropzone.classList.remove('is-dragover');
+          }
+        });
+
+        dropzone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dropzone.classList.remove('is-dragover');
+          if (state.running) return;
+          var files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files.length > 0) {
+            handleFileSelection(files[0]);
+          }
+        });
+      }
+
+      setupDropzone();
+
+      // Prevent accidental navigation when dropping files outside dropzone
+      window.addEventListener('dragover', function (e) {
+        e.preventDefault();
+      });
+      window.addEventListener('drop', function (e) {
+        e.preventDefault();
+      });
+
+      // ---- Cancel button ----
+      $('decrypt-cancel').addEventListener('click', function () {
+        if (state.abortController) {
+          state.abortController.abort();
+        }
+      });
+
+      // ---- Decrypt & Verify Execution ----
+      function renderDecryptSuccess(result) {
+        var panel = $('decrypt-result');
+        var badge = $('decrypt-res-badge');
+        var expectedEl = $('decrypt-res-expected-sha256');
+        var actualEl = $('decrypt-res-actual-sha256');
+        var verdictBox = $('decrypt-res-verdict');
+        var verdictText = $('decrypt-res-verdict-text');
+        var metaGrid = $('decrypt-res-meta');
+        var downloadBar = $('decrypt-download-bar');
+
+        var expectedHex = result.expectedSha256Hex || result.sha256Hex || '';
+        var actualHex = result.actualSha256Hex || result.sha256Hex || '';
+
+        panel.classList.remove('is-danger');
+        panel.classList.add('is-success');
+
+        $('decrypt-res-banner-title').textContent = '復号・改ざん検証に成功しました';
+        badge.className = 'status-badge badge-ok';
+        badge.textContent = '一致（改ざんなし・正当性確認済み）';
+
+        var iterWarning = $('decrypt-iter-warning');
+        if (result.weakIterations) {
+          iterWarning.textContent =
+            '警告: このファイルは推奨値（600,000回）未満の PBKDF2 反復回数（' +
+            result.iterations.toLocaleString('ja-JP') +
+            '回）で作成されています。重要なデータの場合は送信元に再暗号化を確認してください。';
+          iterWarning.hidden = false;
+        } else {
+          iterWarning.hidden = true;
+          iterWarning.textContent = '';
+        }
+
+        var fnWarning = $('decrypt-filename-warning');
+        if (result.filenameSanitized) {
+          fnWarning.textContent =
+            '注意: 元のファイル名に制御文字・双方向制御文字（RLO等）・パス区切り文字またはOS予約名が含まれていたため、安全なファイル名「' +
+            result.safeFilename +
+            '」へ自動補正しました。';
+          fnWarning.hidden = false;
+        } else {
+          fnWarning.hidden = true;
+          fnWarning.textContent = '';
+        }
+
+        metaGrid.hidden = false;
+        $('decrypt-res-orig-name').textContent = result.safeFilename;
+        $('decrypt-res-orig-size').textContent = formatBytes(result.originalSize);
+        $('decrypt-res-enc-size').textContent = formatBytes(result.encryptedSize);
+        $('decrypt-res-duration').textContent = formatDuration(result.durationMs);
+
+        expectedEl.textContent = expectedHex;
+        expectedEl.className = 'hash-value is-match';
+        actualEl.textContent = actualHex;
+        actualEl.className = 'hash-value is-match';
+
+        verdictBox.className = 'verify-verdict is-ok';
+        verdictText.textContent = '一致（改ざんなし・正当性確認済み）';
+
+        $('decrypt-res-download-name').textContent = result.safeFilename;
+        setObjectUrl(result.blob, result.safeFilename);
+        downloadBar.hidden = false;
+
+        panel.hidden = false;
+      }
+
+      function renderDecryptTamperHashes(details) {
+        var panel = $('decrypt-result');
+        var badge = $('decrypt-res-badge');
+        var expectedEl = $('decrypt-res-expected-sha256');
+        var actualEl = $('decrypt-res-actual-sha256');
+        var verdictBox = $('decrypt-res-verdict');
+        var verdictText = $('decrypt-res-verdict-text');
+        var metaGrid = $('decrypt-res-meta');
+        var downloadBar = $('decrypt-download-bar');
+
+        revokeObjectUrl();
+        downloadBar.hidden = true;
+        metaGrid.hidden = true;
+        $('decrypt-iter-warning').hidden = true;
+        $('decrypt-filename-warning').hidden = true;
+
+        panel.classList.remove('is-success');
+        panel.classList.add('is-danger');
+
+        $('decrypt-res-banner-title').textContent = '改ざん検証結果：不一致を検知しました';
+        badge.className = 'status-badge badge-ng';
+        badge.textContent = '不一致（改ざん検知）';
+
+        expectedEl.textContent = details.expectedSha256Hex || '（取得不可）';
+        expectedEl.className = 'hash-value is-mismatch';
+        actualEl.textContent = details.actualSha256Hex || '（計算不可）';
+        actualEl.className = 'hash-value is-mismatch';
+
+        verdictBox.className = 'verify-verdict is-ng';
+        verdictText.textContent = '不一致（改ざん検知・ダウンロード拒否）';
+
+        panel.hidden = false;
+      }
+
+      $('decrypt-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (state.running) return;
+
+        clearFeedback();
+        resetProgress();
+
+        var core = getCore();
+        if (!core || typeof core.decryptFile !== 'function') {
+          showError('復号モジュールが読み込まれていません', 'FileDecipherCore が組み込まれていないため実行できません。配布された decipher.html をご使用ください。');
+          return;
+        }
+
+        var file = state.file;
+        if (!file) {
+          showError('ファイルが選択されていません', '復号する暗号化ファイルを選択してください。');
+          return;
+        }
+
+        try {
+          validateSelectedFileSize(file);
+        } catch (sizeErr) {
+          var mappedSize = mapErrorMessage(sizeErr);
+          showError(mappedSize.title, mappedSize.message);
+          return;
+        }
+
+        var passphrase = $('decrypt-key').value;
+        try {
+          core.validateKey(passphrase);
+        } catch (keyErr) {
+          var mappedKey = mapErrorMessage(keyErr);
+          showError(mappedKey.title, mappedKey.message);
+          $('decrypt-key').focus();
+          return;
+        }
+
+        var abortController = new AbortController();
+        state.abortController = abortController;
+        setRunningState(true);
+        updateProgress({ phase: 'validating', percent: 0, bytesProcessed: 0, totalBytes: file.size, chunkIndex: 0, totalChunks: 0 });
+
+        try {
+          var result = await core.decryptFile(file, passphrase, {
+            signal: abortController.signal,
+            onHighIterations: function (iterations) {
+              return window.confirm(
+                'このファイルの PBKDF2 反復回数は標準値（600,000回）を超える ' +
+                iterations.toLocaleString('ja-JP') +
+                ' 回に設定されています。\n\n復号に通常より長い時間とCPU負荷がかかる可能性があります。続行しますか？'
+              );
+            },
+            onProgress: function (progress) {
+              updateProgress(progress);
+            }
+          });
+
+          renderDecryptSuccess(result);
+          clearKeyInput();
+        } catch (err) {
+          revokeObjectUrl();
+          var mapped = mapErrorMessage(err);
+          showError(mapped.title, mapped.message);
+
+          if (err && err.details && (err.details.expectedSha256Hex || err.details.actualSha256Hex)) {
+            renderDecryptTamperHashes(err.details);
+          }
+        } finally {
+          state.abortController = null;
+          setRunningState(false);
+        }
+      });
+
+      // ---- Cleanup on unload & idle hidden tab ----
+      function purgeSensitiveSessionData() {
+        clearKeyInput();
+        revokeObjectUrl();
+      }
+
+      window.addEventListener('beforeunload', purgeSensitiveSessionData);
+      window.addEventListener('pagehide', purgeSensitiveSessionData);
+
+      var hiddenPurgeTimer = null;
+      var HIDDEN_PURGE_DELAY_MS = 180000; // 3 minutes
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          if (hiddenPurgeTimer) clearTimeout(hiddenPurgeTimer);
+          hiddenPurgeTimer = setTimeout(function () {
+            if (document.hidden && !state.running) {
+              clearKeyInput();
+            }
+          }, HIDDEN_PURGE_DELAY_MS);
+        } else if (hiddenPurgeTimer) {
+          clearTimeout(hiddenPurgeTimer);
+          hiddenPurgeTimer = null;
+        }
+      });
+
+      // Initial check
+      checkBrowserEnvironment();
+    })();
+  </script>
+</body>
+</html>
